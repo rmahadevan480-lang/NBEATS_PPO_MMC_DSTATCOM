@@ -1,0 +1,124 @@
+project:
+  name: N-BEATS-PPO MMC-DSTATCOM Reproducibility
+  version: 0.0.1
+  seed: 42
+
+grid:
+  line_line_voltage_v: 415.0
+  frequency_hz: 50.0
+  nominal_vrms_pu: 1.0
+  control_dt_s: 0.01
+  switching_frequency_hz: 10000
+  vdc_nominal_v: 700.0
+  vdc_capacitance_f: 0.0047
+  interface_inductance_h: 0.003
+  interface_resistance_ohm: 0.08
+
+pv:
+  rated_power_kw: 20.0
+  voltage_min_v: 250.0
+  voltage_max_v: 450.0
+  irradiance_min_wm2: 200.0
+  irradiance_max_wm2: 1000.0
+  current_min_a: 3.2
+  current_max_a: 8.7
+  mppt: P&O
+
+mmc:
+  submodules_per_arm: 5
+  capacitor_balance_tolerance_pu: 0.03
+  max_modulation: 0.95
+  max_reactive_current_pu: 1.0
+  action_slew_limit_per_step: 0.08
+
+data:
+  target_samples: 72000
+  sample_interval_s: 1.0
+  lookback_steps: 60
+  forecast_horizon_steps: 20
+  train_fraction: 0.70
+  val_fraction: 0.15
+  test_fraction: 0.15
+  required_columns:
+    - timestamp
+    - pv_power_kw
+    - irradiance_wm2
+    - temperature_c
+    - vrms_pu
+    - thd_pct
+    - q_error_pu
+    - load_pu
+
+nbeats:
+  hidden_dim: 128
+  blocks: 6
+  layers_per_block: 4
+  dropout: 0.05
+  epochs: 25
+  quick_epochs: 3
+  batch_size: 256
+  learning_rate: 0.001
+  weight_decay: 0.00001
+  early_stopping_patience: 5
+
+ppo:
+  learning_rate: 0.0003
+  gamma_rl: 0.99
+  gae_lambda: 0.95
+  clip_ratio: 0.2
+  batch_size: 128
+  n_steps: 2048
+  epochs_per_update: 10
+  entropy_coefficient: 0.01
+  value_function_coefficient: 0.5
+  max_grad_norm: 0.5
+  full_total_timesteps: 300000
+  quick_total_timesteps: 10000
+  paper_reported_episode_count: 12000
+
+reward:
+  w_thd: 0.60
+  w_voltage: 0.30
+  w_reactive: 0.10
+  w_balance: 0.05
+  w_switching: 0.03
+  w_pf: 0.03
+  thd_target_pct: 2.5
+  voltage_deadband_pu: 0.01
+
+forecast_control:
+  forecast_refresh_s: 5.0
+  horizon_candidates_s: [5, 10, 20, 30]
+  update_interval_candidates_s: [1, 2, 5, 10]
+
+disturbances:
+  sag_depth_candidates: [0.10, 0.20, 0.35]
+  sag_duration_s: [0.5, 2.0]
+  swell_depth_candidates: [0.10, 0.20]
+  partial_shading_duration_s: [8.0, 20.0]
+  reactive_load_variation_fraction: 0.30
+  harmonic_orders: [3, 5, 7]
+  injected_thd_pct: 12.8
+  frequency_drift_hz: 0.5
+  measurement_noise_std_pu: 0.002
+  thd_noise_std_pct: 0.05
+
+communication:
+  latency_candidates_ms: [0, 5, 10, 20, 50, 100]
+  packet_loss_candidates: [0.0, 0.01, 0.05, 0.10]
+  jitter_std_ms: 1.0
+  socket_timeout_s: 2.0
+
+evaluation:
+  episode_seconds: 6.0
+  repeated_seeds: [11, 23, 37, 41, 53, 67, 79, 83, 97, 101]
+  bootstrap_samples: 2000
+  settling_band_pu: 0.01
+  settling_hold_s: 0.10
+  multi_dstatcom_units: [1, 2, 4, 8]
+
+device_proxy:
+  on_resistance_ohm: 0.035
+  switching_energy_j_per_event: 0.00005
+  thermal_resistance_k_per_w: 1.2
+  ambient_temperature_c: 35.0
